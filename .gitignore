@@ -1,0 +1,12 @@
+Set-Content -Path .gitignore -Value "# Vagrant files
+.vagrant/
+*.log
+
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.env
+
+.DS_Store
+Thumbs.db"
