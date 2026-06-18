@@ -1,30 +1,31 @@
 #!/bin/bash
-echo ">>> Setting up Web Сервера..."
 export DEBIAN_FRONTEND=noninteractive
-apt-get update -y
-apt-get install python3 python3-pip python3-venv -y
+apt-get update -y && apt-get install nginx python3 python3-venv -y
 
-APP_DIR="/opt/birdwatcher"
-cd $APP_DIR
-python3 -m venv venv
-./venv/bin/pip install -r requirements.txt
+python3 -m venv /opt/venv
+/opt/venv/bin/pip install Flask gunicorn pymysql
 
-cat <<EOF > /etc/systemd/system/birdwatcher.service
+cat << 'EOF' > /etc/nginx/sites-available/default
+server {
+    listen 80;
+    location / {
+        proxy_pass http://127.0.0.1:5000;
+        proxy_set_header Host $host;
+    }
+}
+EOF
+systemctl restart nginx
+
+cat << 'EOF' > /etc/systemd/system/birdwatcher.service
 [Unit]
-Description=Gunicorn instance to serve Birdwatcher App
-After=network.target
-
+Description=Birdwatcher App
 [Service]
 User=root
-WorkingDirectory=$APP_DIR
-Environment="PATH=$APP_DIR/venv/bin"
-ExecStart=$APP_DIR/venv/bin/gunicorn --workers 2 --bind 0.0.0.0:5000 app:app
-
+WorkingDirectory=/opt/birdwatcher
+Environment="PATH=/opt/venv/bin"
+ExecStart=/opt/venv/bin/gunicorn --workers 2 --bind 127.0.0.1:5000 app:app
 [Install]
 WantedBy=multi-user.target
 EOF
 
-systemctl daemon-reload
-systemctl start birdwatcher
-systemctl enable birdwatcher
-echo ">>> Web Сервер is ready and all set on port 5000."
+systemctl daemon-reload && systemctl restart birdwatcher && systemctl enable birdwatcher

@@ -1,25 +1,17 @@
 #!/bin/bash
-echo ">>> Setting up Load Balancer (Nginx)..."
 export DEBIAN_FRONTEND=noninteractive
-apt-get update -y
-apt-get install nginx -y
+apt-get update -y && apt-get install nginx -y
 
-cat <<EOF > /etc/nginx/sites-available/default
-upstream birdwatcher_backend {
-    server 192.168.56.11:5000;
-    server 192.168.56.12:5000;
+cat << 'EOF' > /etc/nginx/sites-available/default
+upstream web_servers {
+    server 192.168.56.11:80;
+    server 192.168.56.12:80;
 }
-
 server {
     listen 80;
     location / {
-        proxy_pass http://birdwatcher_backend;
-        proxy_set_header Host \$host;
-        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_pass http://web_servers;
     }
 }
 EOF
-
 systemctl restart nginx
-systemctl enable nginx
-echo ">>> Load Balancer ia all set."
